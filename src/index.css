@@ -1,20 +1,80 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/roboto-mono";
 
+/* Tokens exclusivos do Kurio (valores medidos no Figma). */
 @theme {
-  --color-background: #140D0A;
   --color-surface: #241612;
-  --color-surface-brown: #38220F;
-  --color-border: #432C1A;
-  --color-primary: #D28A4C;
-  --color-accent: #E89B55;
-  --color-foreground: #F5F1EB;
-  --color-muted: #CFB28C;
-  --font-sans: "Roboto Mono", ui-monospace, monospace;
+  --color-surface-brown: #38220f;
+  --color-line: #432c1a;
+  --color-highlight: #e89b55;
+  --color-sand: #cfb28c;
+  --color-sand-dark: #b39463;
+  --color-sans: "Roboto Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-body {
-  margin: 0;
-  background-color: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-sans);
+/* Liga os nomes que os componentes do shadcn usam às variaveis abaixo.*/
+@theme inline {
+   --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* O Kurio só tem tema escuro, então definimos só um :root. */
+:root {
+  color-scheme: dark;
+  --background: #140d0a;
+  --foreground: #f5f1eb;
+  --card: #241612;
+  --card-foreground: #f5f1eb;
+  --popover: #241612;
+  --popover-foreground: #f5f1eb;
+  --primary: #d28a4c;
+  --primary-foreground: #140d0a;
+  --secondary: #38220f;
+  --secondary-foreground: #f5f1eb;
+  --muted: #38220f;
+  --muted-foreground: #cfb28c;
+  --accent: #38220f;
+  --accent-foreground: #f5f1eb;
+  /* Cor de erro: não existe no Figma; escolhida por contraste (ver ARCHITECTURE.md). */
+  --destructive: #f26b5e;
+  --border: #432c1a;
+  --input: #3f2319;
+  --ring: #e89b55;
+  --radius: 0.375rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }
