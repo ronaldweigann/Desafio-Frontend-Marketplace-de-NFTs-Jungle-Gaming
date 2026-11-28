@@ -1,0 +1,27 @@
+export const SCENARIOS = ['normal', 'empty', 'error', 'slow'] as const
+export type Scenario = (typeof SCENARIOS)[number]
+
+const KEY = 'kurio:scenario'
+
+function isScenario(value: unknown): value is Scenario {
+  return SCENARIOS.some((s) => s === value)
+}
+
+export function getScenario(): Scenario {
+  try {
+    const stored = localStorage.getItem(KEY)
+    return isScenario(stored) ? stored : 'normal'
+  } catch {
+    return 'normal'
+  }
+}
+
+export function initScenarioFromUrl(): void {
+  const fromUrl = new URLSearchParams(window.location.search).get('scenario')
+  if (!isScenario(fromUrl)) return
+  try {
+    localStorage.setItem(KEY, fromUrl)
+  } catch {
+    // armazenamento indisponível: o cenário volta a "normal"
+  }
+}
