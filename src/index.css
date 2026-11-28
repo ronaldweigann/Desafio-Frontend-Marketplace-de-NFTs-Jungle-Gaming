@@ -11,7 +11,7 @@
   --color-highlight: #e89b55;
   --color-sand: #cfb28c;
   --color-sand-dark: #b39463;
-  --color-sans: "Roboto Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Roboto Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* Liga os nomes que os componentes do shadcn usam às variaveis abaixo.*/
