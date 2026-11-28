@@ -14,16 +14,17 @@ export function useCartActions() {
   }
   return {
     add: useMutation({
-      mutationFn: async (v: { nftId: string; quantity: number }) => (await api.post<Cart>('/cart/items', v)).data,
+      mutationFn: async (v: { nftId: string; editionId: string; quantity: number }) =>
+        (await api.post<Cart>('/cart/items', v)).data,
       onSuccess,
     }),
     setQuantity: useMutation({
-      mutationFn: async (v: { nftId: string; quantity: number }) =>
-        (await api.patch<Cart>(`/cart/items/${v.nftId}`, { quantity: v.quantity })).data,
+      mutationFn: async (v: { lineId: string; quantity: number }) =>
+        (await api.patch<Cart>(`/cart/items/${v.lineId}`, { quantity: v.quantity })).data,
       onSuccess,
     }),
     remove: useMutation({
-      mutationFn: async (nftId: string) => (await api.delete<Cart>(`/cart/items/${nftId}`)).data,
+      mutationFn: async (lineId: string) => (await api.delete<Cart>(`/cart/items/${lineId}`)).data,
       onSuccess,
     }),
     applyCoupon: useMutation({

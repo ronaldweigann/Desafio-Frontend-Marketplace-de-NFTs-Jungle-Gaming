@@ -1,5 +1,5 @@
 import { COLLECTIONS, NETWORKS } from '@/types/api'
-import type { Nft } from '@/types/api'
+import type { Edition, Nft } from '@/types/api'
 
 type Base = 'glasses' | 'bucket-hat' | 'blazer' | 'headphones'
 interface Seed {
@@ -39,9 +39,29 @@ const extras: Seed[] = Array.from({ length: 21 }, (_, i) => ({
   rarity: i % 7 === 0 ? ('Raro' as const) : undefined,
 }))
 
+function editionsFor(index: number): Edition[] {
+  const base = 3 + (index % 7) * 5
+  if (index % 3 === 1) {
+    return [{ id: '1-1', label: '1/1', stock: 1 }]
+  }
+  if (index % 3 === 2) {
+    return [
+      { id: '1-10', label: '1/10', stock: 3 + (index % 4) },
+      { id: 'aberta', label: 'Aberta', stock: base },
+    ]
+  }
+  // A edição 1/10 esgotada serve para testar o cenário "edição indisponível".
+  return [
+    { id: '1-10', label: '1/10', stock: 0 },
+    { id: '1-50', label: '1/50', stock: base },
+    { id: 'aberta', label: 'Aberta', stock: base + 5 },
+  ]
+}
+
 export const nftFixtures: Nft[] = [...seeds, ...extras].map((seed, index) => {
   const collection = COLLECTIONS[index % COLLECTIONS.length]
   const network = NETWORKS[index % NETWORKS.length]
+  const editions = editionsFor(index)
   return {
     id: `nft-${seed.tokenId}`,
     tokenId: seed.tokenId,
@@ -52,7 +72,8 @@ export const nftFixtures: Nft[] = [...seeds, ...extras].map((seed, index) => {
     collection,
     network,
     rarity: seed.rarity ?? 'Comum',
-    stock: 3 + (index % 7) * 5,
+    stock: editions.reduce((sum, edition) => sum + edition.stock, 0),
+    editions,
     version: 1,
     createdAt: new Date(Date.UTC(2026, 8, 1) - index * 86_400_000).toISOString(),
     gallery: [seed.base, ...bases.filter((b) => b !== seed.base)].map((b) => `/images/nfts/${b}-ape`),

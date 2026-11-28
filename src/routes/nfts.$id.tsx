@@ -19,6 +19,7 @@ function NftDetailPage() {
   const { add } = useCartActions()
   const [quantity, setQuantity] = useState(1)
   const [activeImage, setActiveImage] = useState(0)
+  const [pickedEdition, setPickedEdition] = useState<string | null>(null)
 
   if (isPending) {
     return (
@@ -52,12 +53,25 @@ function NftDetailPage() {
     )
   }
 
-  const soldOut = nft.stock === 0
+  // Edição escolhida: a que o usuário clicou, ou a primeira com estoque.
+  const edition =
+    nft.editions.find((e) => e.id === pickedEdition) ?? nft.editions.find((e) => e.stock > 0) ?? nft.editions[0]
+
+  if (!edition) {
+    return (
+      <div role="alert" className="mx-auto mt-10 max-w-300 rounded-sm bg-surface p-6">
+        <p className="font-bold">Este NFT não tem edições disponíveis.</p>
+      </div>
+    )
+  }
+
+  const soldOut = edition.stock === 0
+  const nftId = nft.id
+  const editionId = edition.id
 
   async function buy() {
-    if (!nft) return
     try {
-      await add.mutateAsync({ nftId: nft.id, quantity })
+      await add.mutateAsync({ nftId, editionId, quantity })
       await navigate({ to: '/cart' })
     } catch {
       // a mensagem aparece pelo estado da mutation
@@ -105,8 +119,35 @@ function NftDetailPage() {
           <p className="mt-2 text-xl font-bold text-highlight">{formatEth(parseEth(nft.price))} ETH</p>
           <h2 className="mt-4 text-sm font-bold">Sobre este NFT:</h2>
           <p className="mt-1 text-sm leading-6 text-sand">{nft.description}</p>
+
+          <fieldset className="mt-4">
+            <legend className="text-sm font-bold">Edição:</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {nft.editions.map((option) => (
+                <label key={option.id}>
+                  <input
+                    type="radio"
+                    name="edition"
+                    value={option.id}
+                    checked={option.id === edition.id}
+                    disabled={option.stock === 0}
+                    onChange={() => {
+                      setPickedEdition(option.id)
+                      setQuantity(1)
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span className="block cursor-pointer rounded-full border border-primary px-3 py-1 text-xs peer-checked:bg-primary peer-checked:font-bold peer-checked:text-background peer-disabled:cursor-not-allowed peer-disabled:line-through peer-disabled:opacity-50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-highlight">
+                    {option.label}
+                    {option.stock === 0 ? ' (esgotada)' : ''}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <p className="mt-3 text-sm">
-            Disponibilidade: <strong>{soldOut ? 'esgotado' : `${nft.stock} unidade(s)`}</strong>
+            Disponibilidade: <strong>{soldOut ? 'esgotada' : `${edition.stock} unidade(s)`}</strong>
           </p>
 
           <div className="mt-4 flex items-center gap-4">
@@ -126,7 +167,7 @@ function NftDetailPage() {
               <button
                 type="button"
                 aria-label="Aumentar quantidade"
-                disabled={soldOut || quantity >= nft.stock}
+                disabled={soldOut || quantity >= edition.stock}
                 onClick={() => setQuantity((q) => q + 1)}
                 className="grid size-8 cursor-pointer place-items-center rounded-full bg-primary text-background disabled:opacity-50"
               >
@@ -139,7 +180,7 @@ function NftDetailPage() {
               onClick={() => void buy()}
               className="h-9 cursor-pointer rounded-sm bg-primary px-6 text-sm font-bold text-background uppercase disabled:opacity-50"
             >
-              {soldOut ? 'Esgotado' : add.isPending ? 'Adicionando…' : 'Comprar'}
+              {soldOut ? 'Esgotada' : add.isPending ? 'Adicionando…' : 'Comprar'}
             </button>
           </div>
           {add.isError && (

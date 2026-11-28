@@ -1,20 +1,20 @@
-import { useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { Minus, Plus, Trash2 } from 'lucide-react'
-import { cartQuery, useCartActions } from '@/api/cart'
-import { getErrorMessage } from '@/api/errors'
-import { Skeleton } from '@/components/ui/skeleton'
-import { formatEth, parseEth } from '@/lib/eth'
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { cartQuery, useCartActions } from "@/api/cart";
+import { getErrorMessage } from "@/api/errors";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatEth, parseEth } from "@/lib/eth";
 
-export const Route = createFileRoute('/cart')({
+export const Route = createFileRoute("/cart")({
   component: CartPage,
-})
+});
 
 function CartPage() {
-  const { data: cart, isPending, isError, refetch } = useQuery(cartQuery)
-  const actions = useCartActions()
-  const [coupon, setCoupon] = useState('')
+  const { data: cart, isPending, isError, refetch } = useQuery(cartQuery);
+  const actions = useCartActions();
+  const [coupon, setCoupon] = useState("");
 
   if (isPending) {
     return (
@@ -25,21 +25,32 @@ function CartPage() {
         </div>
         <Skeleton className="h-72 w-full" />
       </div>
-    )
+    );
   }
 
   if (isError) {
     return (
-      <div role="alert" className="mx-auto mt-10 max-w-300 rounded-sm bg-surface p-6">
+      <div
+        role="alert"
+        className="mx-auto mt-10 max-w-300 rounded-sm bg-surface p-6"
+      >
         <p className="font-bold">Não foi possível carregar o carrinho.</p>
-        <button type="button" onClick={() => void refetch()} className="mt-3 cursor-pointer text-highlight underline">
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 cursor-pointer text-highlight underline"
+        >
           Tentar novamente
         </button>
       </div>
-    )
+    );
   }
 
-  const mutationError = [actions.setQuantity, actions.remove, actions.removeCoupon].find((m) => m.isError)
+  const mutationError = [
+    actions.setQuantity,
+    actions.remove,
+    actions.removeCoupon,
+  ].find((m) => m.isError);
 
   return (
     <div className="mx-auto max-w-300 px-4 pt-10 lg:px-0">
@@ -59,21 +70,48 @@ function CartPage() {
           <section aria-label="Itens do carrinho">
             <ul className="space-y-3">
               {cart.lines.map((line) => (
-                <li key={line.nftId} className="grid grid-cols-[48px_1fr_auto] items-center gap-4 rounded-sm bg-surface p-2 text-sm">
-                  <img src={`${line.nft.imageBase}-400.webp`} alt="" width={48} height={48} className="size-12 rounded-sm object-cover" />
+                <li
+                  key={line.lineId}
+                  className="grid grid-cols-[48px_1fr_auto] items-center gap-4 rounded-sm bg-surface p-2 text-sm"
+                >
+                  <img
+                    src={`${line.nft.imageBase}-400.webp`}
+                    alt=""
+                    width={48}
+                    height={48}
+                    className="size-12 rounded-sm object-cover"
+                  />
                   <div>
-                    <Link to="/nfts/$id" params={{ id: line.nftId }} className="font-bold">
+                    <Link
+                      to="/nfts/$id"
+                      params={{ id: line.nftId }}
+                      className="font-bold"
+                    >
                       {line.nft.name} #{line.nft.tokenId}
                     </Link>
-                    <p className="text-sand">{formatEth(parseEth(line.unitPrice))} ETH cada</p>
+                    <p className="text-sand">
+                      Edição: {line.editionLabel} ·{" "}
+                      {formatEth(parseEth(line.unitPrice))} ETH cada
+                    </p>
                   </div>
                   <div className="flex items-center gap-4">
-                    <div role="group" aria-label={`Quantidade de ${line.nft.name}`} className="flex items-center gap-2">
+                    <div
+                      role="group"
+                      aria-label={`Quantidade de ${line.nft.name}`}
+                      className="flex items-center gap-2"
+                    >
                       <button
                         type="button"
                         aria-label="Diminuir quantidade"
-                        disabled={line.quantity <= 1 || actions.setQuantity.isPending}
-                        onClick={() => actions.setQuantity.mutate({ nftId: line.nftId, quantity: line.quantity - 1 })}
+                        disabled={
+                          line.quantity <= 1 || actions.setQuantity.isPending
+                        }
+                        onClick={() =>
+                          actions.setQuantity.mutate({
+                            lineId: line.lineId,
+                            quantity: line.quantity - 1,
+                          })
+                        }
                         className="grid size-6 cursor-pointer place-items-center rounded-full bg-primary text-background disabled:opacity-50"
                       >
                         <Minus className="size-3.5" />
@@ -84,18 +122,28 @@ function CartPage() {
                       <button
                         type="button"
                         aria-label="Aumentar quantidade"
-                        disabled={line.quantity >= line.maxQuantity || actions.setQuantity.isPending}
-                        onClick={() => actions.setQuantity.mutate({ nftId: line.nftId, quantity: line.quantity + 1 })}
+                        disabled={
+                          line.quantity >= line.maxQuantity ||
+                          actions.setQuantity.isPending
+                        }
+                        onClick={() =>
+                          actions.setQuantity.mutate({
+                            lineId: line.lineId,
+                            quantity: line.quantity + 1,
+                          })
+                        }
                         className="grid size-6 cursor-pointer place-items-center rounded-full bg-primary text-background disabled:opacity-50"
                       >
                         <Plus className="size-3.5" />
                       </button>
                     </div>
-                    <strong className="w-24 text-right text-highlight">{line.lineTotal} ETH</strong>
+                    <strong className="w-24 text-right text-highlight">
+                      {line.lineTotal} ETH
+                    </strong>
                     <button
                       type="button"
                       aria-label={`Remover ${line.nft.name} do carrinho`}
-                      onClick={() => actions.remove.mutate(line.nftId)}
+                      onClick={() => actions.remove.mutate(line.lineId)}
                       className="cursor-pointer text-sand"
                     >
                       <Trash2 className="size-5" />
@@ -111,15 +159,24 @@ function CartPage() {
             )}
           </section>
 
-          <aside aria-label="Resumo da carteira" className="rounded-sm bg-surface p-5 text-sm">
-            <h2 className="border-b border-line pb-2 text-base font-bold">Resumo da carteira</h2>
+          <aside
+            aria-label="Resumo da carteira"
+            className="rounded-sm bg-surface p-5 text-sm"
+          >
+            <h2 className="border-b border-line pb-2 text-base font-bold">
+              Resumo da carteira
+            </h2>
 
             {cart.couponCode ? (
               <p className="mt-4 flex items-center justify-between">
                 <span>
                   Cupom <strong>{cart.couponCode}</strong> aplicado
                 </span>
-                <button type="button" onClick={() => actions.removeCoupon.mutate()} className="cursor-pointer text-highlight underline">
+                <button
+                  type="button"
+                  onClick={() => actions.removeCoupon.mutate()}
+                  className="cursor-pointer text-highlight underline"
+                >
                   Remover
                 </button>
               </p>
@@ -127,8 +184,11 @@ function CartPage() {
               <form
                 className="mt-4"
                 onSubmit={(event) => {
-                  event.preventDefault()
-                  if (coupon.trim()) actions.applyCoupon.mutate(coupon, { onSuccess: () => setCoupon('') })
+                  event.preventDefault();
+                  if (coupon.trim())
+                    actions.applyCoupon.mutate(coupon, {
+                      onSuccess: () => setCoupon(""),
+                    });
                 }}
               >
                 <label htmlFor="coupon" className="mb-1 block font-bold">
@@ -140,16 +200,28 @@ function CartPage() {
                     value={coupon}
                     onChange={(e) => setCoupon(e.target.value)}
                     placeholder="Digite o código promocional..."
-                    aria-invalid={actions.applyCoupon.isError ? true : undefined}
-                    aria-describedby={actions.applyCoupon.isError ? 'coupon-erro' : undefined}
+                    aria-invalid={
+                      actions.applyCoupon.isError ? true : undefined
+                    }
+                    aria-describedby={
+                      actions.applyCoupon.isError ? "coupon-erro" : undefined
+                    }
                     className="min-w-0 flex-1 rounded-l-sm border border-input bg-background px-2 py-2"
                   />
-                  <button type="submit" disabled={actions.applyCoupon.isPending} className="cursor-pointer rounded-r-sm bg-primary px-4 font-bold text-background">
+                  <button
+                    type="submit"
+                    disabled={actions.applyCoupon.isPending}
+                    className="cursor-pointer rounded-r-sm bg-primary px-4 font-bold text-background"
+                  >
                     Aplicar
                   </button>
                 </div>
                 {actions.applyCoupon.isError && (
-                  <p id="coupon-erro" role="alert" className="mt-1 text-destructive">
+                  <p
+                    id="coupon-erro"
+                    role="alert"
+                    className="mt-1 text-destructive"
+                  >
                     {getErrorMessage(actions.applyCoupon.error)}
                   </p>
                 )}
@@ -167,7 +239,10 @@ function CartPage() {
               </div>
               <div className="flex justify-between">
                 <dt>
-                  Taxa de rede <span className="block text-xs text-highlight">Taxa estimada</span>
+                  Taxa de rede{" "}
+                  <span className="block text-xs text-highlight">
+                    Taxa estimada
+                  </span>
                 </dt>
                 <dd>{cart.networkFee} ETH</dd>
               </div>
@@ -177,12 +252,15 @@ function CartPage() {
               </div>
             </dl>
 
-            <Link to="/" className="mt-4 block text-center text-highlight underline">
+            <Link
+              to="/"
+              className="mt-4 block text-center text-highlight underline"
+            >
               Continuar explorando
             </Link>
           </aside>
         </div>
       )}
     </div>
-  )
+  );
 }

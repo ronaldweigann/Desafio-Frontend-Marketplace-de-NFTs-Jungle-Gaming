@@ -1,12 +1,13 @@
 import { delay, http, HttpResponse } from 'msw'
+import { readJson } from '../body'
 import { getDb, saveDb } from '../db'
 import type { DbCart, DbState } from '../db'
 import { authenticate, unauthorized } from '../session'
 import { formatEth, multiplyEth, parseEth } from '@/lib/eth'
-import type { Cart, CartLine } from '@/types/api'
-import { readJson } from '../body'
+import type { Cart, CartLine, Edition, Nft } from '@/types/api'
 
 const NETWORK_FEE = '0.016'
+const SEP = '__'
 const COUPONS: Record<string, { percent: number; expiresAt: string | null }> = {
   KURIO10: { percent: 10, expiresAt: null },
   BEMVINDO5: { percent: 5, expiresAt: null },
@@ -24,22 +25,44 @@ async function resolveOwner(request: Request): Promise<Owner> {
   return { response: HttpResponse.json({ message: 'Identificação do carrinho ausente.' }, { status: 400 }) }
 }
 
-function entryFor(db: DbState, key: string): DbCart {
+export function entryFor(db: DbState, key: string): DbCart {
   db.carts[key] ??= { lines: {}, couponCode: null }
   return db.carts[key]
 }
 
-function buildCart(db: DbState, entry: DbCart): Cart {
+function lineIdOf(nftId: string, editionId: string): string {
+  return `${nftId}${SEP}${editionId}`
+}
+
+function findLine(db: DbState, lineId: string): { nft: Nft; edition: Edition } | null {
+  const [nftId = '', editionId = ''] = lineId.split(SEP)
+  const nft = db.nfts.find((n) => n.id === nftId)
+  const edition = nft?.editions.find((e) => e.id === editionId)
+  return nft && edition ? { nft, edition } : null
+}
+
+export function buildCart(db: DbState, entry: DbCart): Cart {
   const lines: CartLine[] = []
   let subtotal = 0n
   let itemCount = 0
-  for (const [nftId, quantity] of Object.entries(entry.lines)) {
-    const nft = db.nfts.find((n) => n.id === nftId)
-    if (!nft) continue
+  for (const [lineId, quantity] of Object.entries(entry.lines)) {
+    const found = findLine(db, lineId)
+    if (!found) continue
+    const { nft, edition } = found
     const lineTotal = multiplyEth(parseEth(nft.price), quantity)
     subtotal += lineTotal
     itemCount += quantity
-    lines.push({ nftId, quantity, nft, unitPrice: nft.price, lineTotal: formatEth(lineTotal), maxQuantity: nft.stock })
+    lines.push({
+      lineId,
+      nftId: nft.id,
+      editionId: edition.id,
+      editionLabel: edition.label,
+      quantity,
+      nft,
+      unitPrice: nft.price,
+      lineTotal: formatEth(lineTotal),
+      maxQuantity: edition.stock,
+    })
   }
   const coupon = entry.couponCode ? COUPONS[entry.couponCode] : undefined
   const discount = coupon ? (subtotal * BigInt(coupon.percent)) / 100n : 0n
@@ -59,8 +82,12 @@ function quantityOf(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : null
 }
 
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
 function stockError(stock: number) {
-  const message = stock === 0 ? 'Este NFT está esgotado.' : `Só há ${stock} unidade(s) disponível(is).`
+  const message = stock === 0 ? 'Esta edição está esgotada.' : `Só há ${stock} unidade(s) desta edição.`
   return HttpResponse.json({ message }, { status: 409 })
 }
 
@@ -78,43 +105,45 @@ export const cartHandlers = [
     const owner = await resolveOwner(request)
     if ('response' in owner) return owner.response
     const body = await readJson(request)
+    const lineId = lineIdOf(textOf(body.nftId), textOf(body.editionId))
     const quantity = quantityOf(body.quantity)
     const db = await getDb()
-    const nft = db.nfts.find((n) => n.id === body.nftId)
-    if (!nft) return HttpResponse.json({ message: 'NFT não encontrado.' }, { status: 404 })
+    const found = findLine(db, lineId)
+    if (!found) return HttpResponse.json({ message: 'NFT ou edição não encontrados.' }, { status: 404 })
     if (quantity === null) return HttpResponse.json({ message: 'Quantidade inválida.' }, { status: 422 })
     const entry = entryFor(db, owner.key)
-    const next = (entry.lines[nft.id] ?? 0) + quantity
-    if (next > nft.stock) return stockError(nft.stock)
-    entry.lines[nft.id] = next
+    const next = (entry.lines[lineId] ?? 0) + quantity
+    if (next > found.edition.stock) return stockError(found.edition.stock)
+    entry.lines[lineId] = next
     await saveDb()
     return HttpResponse.json(buildCart(db, entry))
   }),
 
-  http.patch('/api/cart/items/:nftId', async ({ request, params }) => {
+  http.patch('/api/cart/items/:lineId', async ({ request, params }) => {
     await delay(200)
     const owner = await resolveOwner(request)
     if ('response' in owner) return owner.response
     const body = await readJson(request)
+    const lineId = String(params.lineId)
     const quantity = quantityOf(body.quantity)
     const db = await getDb()
-    const nft = db.nfts.find((n) => n.id === String(params.nftId))
-    if (!nft) return HttpResponse.json({ message: 'NFT não encontrado.' }, { status: 404 })
+    const found = findLine(db, lineId)
+    if (!found) return HttpResponse.json({ message: 'NFT ou edição não encontrados.' }, { status: 404 })
     if (quantity === null) return HttpResponse.json({ message: 'Quantidade inválida.' }, { status: 422 })
-    if (quantity > nft.stock) return stockError(nft.stock)
+    if (quantity > found.edition.stock) return stockError(found.edition.stock)
     const entry = entryFor(db, owner.key)
-    entry.lines[nft.id] = quantity
+    entry.lines[lineId] = quantity
     await saveDb()
     return HttpResponse.json(buildCart(db, entry))
   }),
 
-  http.delete('/api/cart/items/:nftId', async ({ request, params }) => {
+  http.delete('/api/cart/items/:lineId', async ({ request, params }) => {
     await delay(200)
     const owner = await resolveOwner(request)
     if ('response' in owner) return owner.response
     const db = await getDb()
     const entry = entryFor(db, owner.key)
-    delete entry.lines[String(params.nftId)]
+    delete entry.lines[String(params.lineId)]
     await saveDb()
     return HttpResponse.json(buildCart(db, entry))
   }),
@@ -124,7 +153,7 @@ export const cartHandlers = [
     const owner = await resolveOwner(request)
     if ('response' in owner) return owner.response
     const body = await readJson(request)
-    const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : ''
+    const code = textOf(body.code).trim().toUpperCase()
     const coupon = COUPONS[code]
     if (!coupon) return HttpResponse.json({ message: 'Cupom inválido.' }, { status: 422 })
     if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() < Date.now()) {
@@ -156,9 +185,9 @@ export const cartHandlers = [
     const guest = db.carts[guestKey]
     const mine = entryFor(db, `user:${user.id}`)
     if (guest) {
-      for (const [nftId, quantity] of Object.entries(guest.lines)) {
-        const nft = db.nfts.find((n) => n.id === nftId)
-        if (nft) mine.lines[nftId] = Math.min((mine.lines[nftId] ?? 0) + quantity, nft.stock)
+      for (const [lineId, quantity] of Object.entries(guest.lines)) {
+        const found = findLine(db, lineId)
+        if (found) mine.lines[lineId] = Math.min((mine.lines[lineId] ?? 0) + quantity, found.edition.stock)
       }
       delete db.carts[guestKey]
       await saveDb()

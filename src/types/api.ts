@@ -16,6 +16,11 @@ export function isSortKey(value: unknown): value is SortKey {
   return SORT_KEYS.some((k) => k === value)
 }
 
+export interface Edition {
+  id: string
+  label: string
+  stock: number
+}
 export interface Nft {
   id: string
   tokenId: string
@@ -31,6 +36,7 @@ export interface Nft {
   createdAt: string
   gallery: string[]
   description: string
+  editions: Edition[]
 }
 
 export interface NftListParams {
@@ -73,6 +79,9 @@ export interface CartLine {
   unitPrice: string
   lineTotal: string
   maxQuantity: number
+  lineId: string
+  editionId: string
+  editionLabel: string
 }
 
 export interface Cart {
