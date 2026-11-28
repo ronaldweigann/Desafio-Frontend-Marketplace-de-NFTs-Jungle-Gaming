@@ -1,4 +1,4 @@
-export const SCENARIOS = ['normal', 'empty', 'error', 'slow'] as const
+export const SCENARIOS = ['normal', 'empty', 'error', 'slow', 'expired'] as const
 export type Scenario = (typeof SCENARIOS)[number]
 
 const KEY = 'kurio:scenario'
@@ -16,12 +16,15 @@ export function getScenario(): Scenario {
   }
 }
 
+export function setScenario(scenario: Scenario): void {
+  try {
+    localStorage.setItem(KEY, scenario)
+  } catch {
+    // armazenamento indisponível
+  }
+}
+
 export function initScenarioFromUrl(): void {
   const fromUrl = new URLSearchParams(window.location.search).get('scenario')
-  if (!isScenario(fromUrl)) return
-  try {
-    localStorage.setItem(KEY, fromUrl)
-  } catch {
-    // armazenamento indisponível: o cenário volta a "normal"
-  }
+  if (isScenario(fromUrl)) setScenario(fromUrl)
 }

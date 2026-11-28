@@ -39,17 +39,23 @@ const extras: Seed[] = Array.from({ length: 21 }, (_, i) => ({
   rarity: i % 7 === 0 ? ('Raro' as const) : undefined,
 }))
 
-export const nftFixtures: Nft[] = [...seeds, ...extras].map((seed, index) => ({
-  id: `nft-${seed.tokenId}`,
-  tokenId: seed.tokenId,
-  name: seed.name,
-  imageBase: `/images/nfts/${seed.base}-ape`,
-  price: seed.price,
-  oldPrice: seed.oldPrice,
-  collection: COLLECTIONS[index % COLLECTIONS.length],
-  network: NETWORKS[index % NETWORKS.length],
-  rarity: seed.rarity ?? 'Comum',
-  stock: 3 + (index % 7) * 5,
-  version: 1,
-  createdAt: new Date(Date.UTC(2026, 8, 1) - index * 86_400_000).toISOString(),
-}))
+export const nftFixtures: Nft[] = [...seeds, ...extras].map((seed, index) => {
+  const collection = COLLECTIONS[index % COLLECTIONS.length]
+  const network = NETWORKS[index % NETWORKS.length]
+  return {
+    id: `nft-${seed.tokenId}`,
+    tokenId: seed.tokenId,
+    name: seed.name,
+    imageBase: `/images/nfts/${seed.base}-ape`,
+    price: seed.price,
+    oldPrice: seed.oldPrice,
+    collection,
+    network,
+    rarity: seed.rarity ?? 'Comum',
+    stock: 3 + (index % 7) * 5,
+    version: 1,
+    createdAt: new Date(Date.UTC(2026, 8, 1) - index * 86_400_000).toISOString(),
+    gallery: [seed.base, ...bases.filter((b) => b !== seed.base)].map((b) => `/images/nfts/${b}-ape`),
+    description: `${seed.name} #${seed.tokenId} é uma obra digital da coleção ${collection}, registrada na rede ${network}, com procedência verificada.`,
+  }
+})

@@ -1,4 +1,5 @@
 import { createRootRoute, Outlet } from '@tanstack/react-router'
+import { AuthDialog } from '@/components/auth/AuthDialog'
 import { Header } from '@/components/layout/Header'
 
 export const Route = createRootRoute({
@@ -12,6 +13,7 @@ function RootLayout() {
       <main>
         <Outlet />
       </main>
+      <AuthDialog />
     </>
   )
 }

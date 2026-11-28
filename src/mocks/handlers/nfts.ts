@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
-import { db } from '../db'
+import { getDb } from '../db'
 import { getScenario } from '../scenarios'
 import { parseEth } from '@/lib/eth'
 import { isNetwork, isSortKey } from '@/types/api'
@@ -30,6 +30,7 @@ export const nftHandlers = [
   http.get('/api/nfts', async ({ request }) => {
     const scenario = getScenario()
     await delay(scenario === 'slow' ? 3000 : 350)
+    const db = await getDb()
     if (scenario === 'error') {
       return HttpResponse.json({ message: 'Falha simulada no servidor.' }, { status: 500 })
     }
@@ -82,6 +83,7 @@ export const nftHandlers = [
 
   http.get('/api/nfts/:id', async ({ params }) => {
     await delay(250)
+    const db = await getDb()
     const nft = db.nfts.find((item) => item.id === String(params.id))
     if (!nft) return HttpResponse.json({ message: 'NFT não encontrado.' }, { status: 404 })
     return HttpResponse.json(nft)

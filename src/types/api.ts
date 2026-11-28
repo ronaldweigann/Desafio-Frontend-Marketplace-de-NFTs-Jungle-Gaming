@@ -29,6 +29,8 @@ export interface Nft {
   stock: number
   version: number
   createdAt: string
+  gallery: string[]
+  description: string
 }
 
 export interface NftListParams {
@@ -51,4 +53,34 @@ export interface NftListResponse {
     collections: Record<string, number>
     networks: Record<string, number>
   }
+}
+
+export interface User {
+  id: string
+  name: string
+  email: string
+}
+
+export interface AuthResponse {
+  token: string
+  user: User
+}
+
+export interface CartLine {
+  nftId: string
+  quantity: number
+  nft: Nft
+  unitPrice: string
+  lineTotal: string
+  maxQuantity: number
+}
+
+export interface Cart {
+  lines: CartLine[]
+  couponCode: string | null
+  subtotal: string
+  discount: string
+  networkFee: string
+  total: string
+  itemCount: number
 }

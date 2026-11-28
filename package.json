@@ -50,5 +50,7 @@
     "workerDirectory": [
       "public"
     ]
-  }
+  },
+  "typecheck": "tsc -b",
+  "test:e2e": "playwright test"
 }
