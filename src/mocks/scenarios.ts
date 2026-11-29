@@ -1,4 +1,13 @@
-export const SCENARIOS = ['normal', 'empty', 'error', 'slow', 'expired'] as const
+export const SCENARIOS = [
+  'normal',
+  'empty',
+  'error',
+  'slow',
+  'expired',
+  'wallet-declined',
+  'payment-declined',
+  'order-timeout',
+] as const
 export type Scenario = (typeof SCENARIOS)[number]
 
 const KEY = 'kurio:scenario'

@@ -17,6 +17,7 @@ api.interceptors.response.use(
     if (axios.isAxiosError(error) && error.response?.status === 401 && getToken()) {
       setToken(null)
       queryClient.clear()
+      queryClient.setQueryData(['session'], null)
       window.dispatchEvent(new CustomEvent('kurio:session-expired'))
     }
     return Promise.reject(error)

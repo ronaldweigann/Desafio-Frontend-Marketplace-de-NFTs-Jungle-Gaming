@@ -93,3 +93,57 @@ export interface Cart {
   total: string
   itemCount: number
 }
+
+export const WALLET_PROVIDERS = ['WalletConnect', 'MetaMask', 'Coinbase Wallet'] as const
+export type WalletProvider = (typeof WALLET_PROVIDERS)[number]
+export function isWalletProvider(value: unknown): value is WalletProvider {
+  return WALLET_PROVIDERS.some((p) => p === value)
+}
+
+export interface Wallet {
+  id: string
+  label: string
+  address: string
+  network: Network
+  primary: boolean
+}
+
+export type OrderStatus = 'pending' | 'confirmed' | 'declined'
+
+export interface OrderLine {
+  nftId: string
+  editionId: string
+  editionLabel: string
+  name: string
+  tokenId: string
+  imageBase: string
+  quantity: number
+  unitPrice: string
+  lineTotal: string
+}
+
+export interface Order {
+  id: string
+  status: OrderStatus
+  createdAt: string
+  updatedAt: string
+  lines: OrderLine[]
+  couponCode: string | null
+  subtotal: string
+  discount: string
+  networkFee: string
+  total: string
+  wallet: { label: string; address: string; network: Network; provider: WalletProvider }
+  transactionHash: string | null
+  declineReason: string | null
+}
+
+export interface QuoteIssue {
+  lineId: string
+  message: string
+}
+
+export interface Quote {
+  cart: Cart
+  issues: QuoteIssue[]
+}

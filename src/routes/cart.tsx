@@ -253,8 +253,14 @@ function CartPage() {
             </dl>
 
             <Link
+              to="/checkout"
+              className="mt-4 block rounded-sm bg-primary py-2 text-center font-bold text-background"
+            >
+              Finalizar compra
+            </Link>
+            <Link
               to="/"
-              className="mt-4 block text-center text-highlight underline"
+              className="mt-3 block text-center text-highlight underline"
             >
               Continuar explorando
             </Link>

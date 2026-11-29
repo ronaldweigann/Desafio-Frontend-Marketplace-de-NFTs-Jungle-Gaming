@@ -14,6 +14,14 @@ const COUPONS: Record<string, { percent: number; expiresAt: string | null }> = {
   VELHO20: { percent: 20, expiresAt: '2025-01-01T00:00:00Z' },
 }
 
+export function couponProblem(code: string | null): string | null {
+  if (!code) return null
+  const coupon = COUPONS[code]
+  if (!coupon) return 'O cupom aplicado não existe mais.'
+  if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() < Date.now()) return 'O cupom aplicado expirou.'
+  return null
+}
+
 type Owner = { key: string } | { response: Response }
 
 async function resolveOwner(request: Request): Promise<Owner> {
@@ -30,7 +38,7 @@ export function entryFor(db: DbState, key: string): DbCart {
   return db.carts[key]
 }
 
-function lineIdOf(nftId: string, editionId: string): string {
+export function lineIdOf(nftId: string, editionId: string): string {
   return `${nftId}${SEP}${editionId}`
 }
 

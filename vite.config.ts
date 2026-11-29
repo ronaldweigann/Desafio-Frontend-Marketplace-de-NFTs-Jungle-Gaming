@@ -6,7 +6,7 @@ import {tanstackRouter} from '@tanstack/router-plugin/vite'
 
 export default defineConfig({
   plugins: [
-    tanstackRouter({target: 'react', aautoCodeSplitting: true}),
+    tanstackRouter({target: 'react', autoCodeSplitting: true}),
     react(),
     tailwindcss(),
   ],
