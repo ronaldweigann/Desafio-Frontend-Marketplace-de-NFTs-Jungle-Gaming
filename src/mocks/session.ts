@@ -26,3 +26,9 @@ export function unauthorized() {
 export function toPublicUser(user: DbUser): User {
   return { id: user.id, name: user.name, email: user.email }
 }
+
+export async function userIdForToken(token: string): Promise<string | null> {
+  const db = await getDb()
+  const session = db.sessions.find((s) => s.token === token && s.expiresAt > Date.now())
+  return session?.userId ?? null
+}
